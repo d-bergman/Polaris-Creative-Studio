@@ -1,0 +1,10 @@
+{
+  "version": "0.9.7",
+  "name": "Freightbound-Alpha-Setup-0.9.7.exe",
+  "size": 797870410,
+  "parts": 48,
+  "salt": "v+5uTYIELUaAzVqRpwHtIQ==",
+  "check": "Zx4048KB21A3Y96kjYJe/3crsSvvGFo=",
+  "sha256": "647a3d30c1e040f64288733b1657912080f5885668656349bddff562c6296e79",
+  "sealed": "b273fdef019fc436c842cc00579f88ff14d65e4ee9dca4b6e8a2af0219cae45d"
+}
