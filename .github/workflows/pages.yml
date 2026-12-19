@@ -48,4 +48,4 @@ jobs:
           if git show HEAD^:build.json | jq -e --arg v "$v" '.version==$v' >/dev/null; then exit 0; fi
           site=https://d-bergman.github.io/Polaris-Creative-Studio/
           curl -fsS --retry 3 "$site/build.json?v=$GITHUB_SHA" | jq -e --arg v "$v" '.version==$v' >/dev/null
-          jq -n --arg v "$v" --arg site "$site" '{content:("**Freightbound closed alpha "+$v+" is ready**\nBack up your company, close the game and run the new Windows installer over your existing copy. Check #alpha-access for your invitation code.\n"+$site),allowed_mentions:{parse:[]}}' | curl -fsS -H 'Content-Type: application/json' --data-binary @- "$HOOK"
+          jq -n --arg v "$v" --arg site "$site" '{content:("**Freightbound closed alpha "+$v+" is ready**\nBack up your company, close the game and install the Windows or universal Mac update. The new patch keeps company name, credits and owned ships and resets other progress. Choose Freightbound in Channels & Roles for #alpha-access. See the changelog and roadmap on the download page.\n"+$site),allowed_mentions:{parse:[]}}' | curl -fsS -H 'Content-Type: application/json' --data-binary @- "$HOOK"
