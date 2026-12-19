@@ -18,6 +18,8 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - name: Verify and stage encrypted build
         env:
           GH_TOKEN: ${{ github.token }}
@@ -36,4 +38,14 @@ jobs:
           path: site
       - uses: actions/deploy-pages@v4
         id: deployment
-
+      - name: Announce newly deployed playtest
+        if: github.event_name == 'push' && github.run_attempt == 1
+        env:
+          HOOK: ${{ secrets.DISCORD_RELEASE_WEBHOOK }}
+        run: |
+          set -eu
+          v=$(jq -er .version build.json)
+          if git show HEAD^:build.json | jq -e --arg v "$v" '.version==$v' >/dev/null; then exit 0; fi
+          site=https://d-bergman.github.io/Polaris-Creative-Studio/
+          curl -fsS --retry 3 "$site/build.json?v=$GITHUB_SHA" | jq -e --arg v "$v" '.version==$v' >/dev/null
+          jq -n --arg v "$v" --arg site "$site" '{content:("**Freightbound closed alpha "+$v+" is ready**\nBack up your company, close the game and run the new Windows installer over your existing copy. Check #alpha-access for your invitation code.\n"+$site),allowed_mentions:{parse:[]}}' | curl -fsS -H 'Content-Type: application/json' --data-binary @- "$HOOK"
