@@ -1,0 +1,48 @@
+name: Flight reports
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '3,13,23,33,43,53 * * * *'
+permissions: {}
+concurrency: flight-reports
+jobs:
+  deliver:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Deliver new submissions to the private inbox
+        env:
+          HOOK: ${{ secrets.FLIGHT_REPORTS_HOOK }}
+          AUTH: ${{ secrets.FLIGHT_REPORTS_RELAY }}
+        run: |
+          node --input-type=module <<'JS'
+          const {key,token}=JSON.parse(process.env.AUTH)
+          const root='https://firestore.googleapis.com/v1/projects/freightbound-alpha-098/databases/(default)/documents'
+          const post=async (url,body,method='POST',auth)=>{
+            const r=await fetch(url,{method,headers:{'Content-Type':'application/json',...(auth?{Authorization:'Bearer '+auth}:{})},body:JSON.stringify(body)})
+            if(!r.ok)throw Error('Delivery error '+r.status)
+            return r.json()
+          }
+          try{
+            const {id_token}=await post('https://securetoken.googleapis.com/v1/token?key='+key,{grant_type:'refresh_token',refresh_token:token})
+            if(!id_token)throw Error('Session failed')
+            const cursor=root+'/delivery/discord'
+            const response=await fetch(cursor,{headers:{Authorization:'Bearer '+id_token}})
+            if(!response.ok&&response.status!==404)throw Error('Cursor unavailable')
+            const last=response.ok?(await response.json()).fields.last:null
+            const field={fieldPath:'created'}
+            const query={from:[{collectionId:'inbox'}],orderBy:[{field,direction:'ASCENDING'}],limit:40}
+            if(last)query.where={fieldFilter:{field,op:'GREATER_THAN',value:last}}
+            const rows=await post(root+':runQuery',{structuredQuery:query},'POST',id_token)
+            for(const {document} of rows){
+              if(!document)continue
+              const id=document.name.split('/').pop(),f=document.fields
+              const clean=s=>s.replace(/[@<>*_~|`\[\]\\]/g,' ')
+              const embed={title:clean(f.title.stringValue),description:clean(f.body.stringValue).slice(0,3300),color:0x72ded4,author:{name:f.category.stringValue+' • '+id.slice(0,8)},footer:{text:'Freightbound '+clean(f.version.stringValue)},timestamp:f.created.timestampValue}
+              await post(process.env.HOOK+'?wait=true',{content:'[Review and prioritize](https://freightbound-alpha-098.web.app/#'+id+')',allowed_mentions:{parse:[]},embeds:[embed]})
+              await post(cursor,{fields:{last:f.created}},'PATCH',id_token)
+              await new Promise(done=>setTimeout(done,1200))
+            }
+          }catch{console.error('Private inbox delivery failed. Check integration access and retry.');process.exitCode=1}
+          JS
