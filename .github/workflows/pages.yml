@@ -30,7 +30,7 @@ jobs:
           gh release download "v$version" -p payload.bin
           echo "$digest  payload.bin" | sha256sum -c -
           mkdir -p "site/$version"
-          cp index.html build.json logo.png *.jpg site/
+          cp index.html roadmap.html changelog.html build.json logo.png *.jpg site/
           split -b 16M -d -a 3 payload.bin "site/$version/part"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
