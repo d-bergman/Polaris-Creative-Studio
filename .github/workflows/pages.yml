@@ -39,7 +39,7 @@ jobs:
       - uses: actions/deploy-pages@v4
         id: deployment
       - name: Announce newly deployed playtest
-        if: github.event_name == 'push' && github.run_attempt == 1
+        if: github.event_name == 'push' && github.run_attempt == 1 && !contains(github.event.head_commit.message, '[skip announcement]')
         env:
           HOOK: ${{ secrets.DISCORD_RELEASE_WEBHOOK }}
         run: |
